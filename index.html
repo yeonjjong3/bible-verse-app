@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F1E7">
+<title>오늘의 말씀</title>
+<style>
+  :root{
+    --bg:#F6F1E7; --card:#FFFDF8; --ink:#2E2A24; --sub:#7A7064; --line:#E7DFD1;
+    --accent:#6B8F71; --accent-deep:#4E6E54; --gold:#B8893E; --soft:#EEF3EC;
+    --shadow:0 6px 22px rgba(70,55,30,.08);
+    --serif:"Noto Serif KR","Nanum Myeongjo","나눔명조","Batang","바탕",serif;
+    --sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  html{scroll-padding-bottom:100px;scroll-padding-top:12px}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;word-break:keep-all;-webkit-text-size-adjust:100%}
+  .app{max-width:560px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+  header{padding:22px 4px 10px}
+  header h1{margin:0;font-family:var(--serif);font-size:26px;letter-spacing:-.01em}
+  header p{margin:2px 0 0;color:var(--sub);font-size:15px}
+  button{font:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+  /* 아래 탭 */
+  .tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,253,248,.97);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10;backdrop-filter:blur(6px)}
+  .tabs .in{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:560px}
+  .tabs button{background:none;border:0;padding:12px 4px 14px;color:var(--sub);font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tabs button .ic{font-size:22px;line-height:1}
+  .tabs button[aria-selected=true]{color:var(--accent-deep)}
+  .tabs button[aria-selected=true] .ic{transform:scale(1.08)}
+  section[hidden],.btn[hidden]{display:none}
+
+  /* 카드 */
+  .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:24px 22px;margin:0 0 16px}
+  .label{display:inline-block;font-size:13px;font-weight:700;color:var(--accent-deep);background:var(--soft);border-radius:999px;padding:3px 12px;margin-bottom:14px}
+  .verse{font-family:var(--serif);font-size:22px;line-height:1.75;margin:0 0 14px;color:var(--ink)}
+  .ref{font-size:15px;color:var(--gold);font-weight:700;margin:0}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .btn{border:0;border-radius:14px;padding:13px 18px;font-size:16px;font-weight:700;display:inline-flex;align-items:center;gap:8px;min-height:48px}
+  .btn.main{background:var(--accent);color:#fff}
+  .btn.main:hover{background:var(--accent-deep)}
+  .btn.ghost{background:var(--soft);color:var(--accent-deep)}
+  .btn.playing{background:var(--gold);color:#fff}
+  .hero .verse{font-size:25px}
+
+  /* 마음별 */
+  .moods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+  .mood{background:var(--card);border:2px solid transparent;border-radius:16px;padding:16px 14px;text-align:left;box-shadow:var(--shadow);color:var(--ink)}
+  .mood b{display:block;font-size:17px}
+  .mood small{color:var(--sub);font-size:13px}
+  .mood .em{font-size:24px;display:block;margin-bottom:4px}
+  .mood[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+  .mood-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 4px 12px}
+  .mood-head h2{margin:0;font-size:20px;font-family:var(--serif)}
+  .vitem{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px 18px 14px;margin:0 0 12px}
+  .vitem .verse{font-size:19px;margin-bottom:8px}
+  .vitem .bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .vitem .btn{padding:9px 14px;min-height:42px;font-size:15px}
+  .vitem.now{outline:3px solid var(--gold)}
+
+  /* 성경읽기 */
+  .today-read{font-family:var(--serif);font-size:24px;font-weight:700;margin:4px 0 6px;line-height:1.5}
+  .muted{color:var(--sub);font-size:15px;margin:0}
+  .check{width:100%;justify-content:center;margin-top:18px;font-size:18px;min-height:56px}
+  .check.done{background:var(--soft);color:var(--accent-deep)}
+  .bar{height:12px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 6px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:999px;width:0;transition:width .4s}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:12px}
+  .stats div{background:var(--bg);border-radius:12px;padding:10px 4px}
+  .stats b{display:block;font-size:20px;color:var(--accent-deep)}
+  .stats span{font-size:13px;color:var(--sub)}
+  .missed{list-style:none;margin:10px 0 0;padding:0}
+  .missed li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .missed li:last-child{border-bottom:0}
+  .missed .d{font-size:13px;color:var(--sub);display:block}
+  .missed .btn{padding:8px 12px;min-height:40px;font-size:14px}
+  h3{font-size:17px;margin:0 0 4px}
+
+  .notice{background:#FFF7E6;border-radius:14px;padding:12px 14px;font-size:14px;color:#7A5A1E;margin:0 0 16px}
+  .notice[hidden]{display:none}
+  footer{color:var(--sub);font-size:13px;text-align:center;padding:10px 8px 20px;line-height:1.6}
+
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#1D1B18;--card:#2A2723;--ink:#EFE9DF;--sub:#A99F92;--line:#3A362F;--soft:#2F3A30;--accent:#7FA685;--accent-deep:#A8CBAE;--shadow:none}
+    .tabs{background:rgba(42,39,35,.97)}
+    .notice{background:#3A3122;color:#E8CF9C}
+    .btn.main{color:#14120F}
+  }
+  @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>오늘의 말씀</h1>
+    <p id="todayLabel"></p>
+  </header>
+
+  <p class="notice" id="ttsNotice" hidden>이 기기에서 한국어 읽어 주기 음성을 찾지 못했어요. 소리가 안 나면 기기 설정에서 한국어 음성(TTS)을 추가해 주세요.</p>
+
+  <!-- 1. 오늘의 한 구절 -->
+  <section id="tab-today" aria-labelledby="t-today">
+    <div class="card hero">
+      <span class="label" id="todayMood">오늘의 한 구절</span>
+      <p class="verse" id="todayVerse"></p>
+      <p class="ref" id="todayRef"></p>
+      <div class="row">
+        <button class="btn main" id="todayPlay" type="button">▶ 듣기</button>
+        <button class="btn ghost" id="todayOther" type="button">↻ 다른 구절</button>
+        <button class="btn ghost" id="todayBack" type="button" hidden>오늘 구절로</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>오늘 읽을 성경</h3>
+      <p class="today-read" id="miniRead" style="font-size:20px"></p>
+      <p class="muted" id="miniReadState"></p>
+      <div class="row"><button class="btn ghost" type="button" data-go="read">성경읽기로 가기 →</button></div>
+    </div>
+  </section>
+
+  <!-- 2. 마음 상황별 -->
+  <section id="tab-mood" hidden>
+    <div class="moods" id="moodButtons" role="group" aria-label="마음 상황 고르기"></div>
+    <div id="moodPanel"></div>
+  </section>
+
+  <!-- 3. 성경읽기 -->
+  <section id="tab-read" hidden>
+    <div class="card">
+      <span class="label">1년 1독 · <span id="dayNo"></span></span>
+      <p class="today-read" id="readRange"></p>
+      <p class="muted" id="readCount"></p>
+      <button class="btn main check" id="readCheck" type="button">✓ 다 읽었어요</button>
+    </div>
+
+    <div class="card">
+      <h3>올해 진도</h3>
+      <div class="bar" aria-hidden="true"><i id="progBar"></i></div>
+      <p class="muted" id="progText"></p>
+      <div class="stats">
+        <div><b id="stDone">0</b><span>읽은 날</span></div>
+        <div><b id="stMissed">0</b><span>밀린 날</span></div>
+        <div><b id="stStreak">0</b><span>연속 읽기</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="missedCard">
+      <h3>밀린 읽기</h3>
+      <p class="muted" id="missedNote">오늘까지 못 읽은 날이에요. 읽으면 눌러서 체크해요.</p>
+      <ul class="missed" id="missedList"></ul>
+      <div class="row"><button class="btn ghost" id="missedMore" type="button" hidden>더 보기</button></div>
+    </div>
+  </section>
+
+  <footer>
+    본문: 개역한글 · 구절은 직접 성경과 대조해 확인해 주세요.<br>
+    성경읽기 체크는 이 기기의 브라우저에만 저장돼요.
+  </footer>
+</div>
+
+<nav class="tabs" aria-label="메뉴">
+  <div class="in" role="tablist">
+    <button type="button" role="tab" data-tab="today" aria-selected="true"><span class="ic">☀</span>오늘</button>
+    <button type="button" role="tab" data-tab="mood" aria-selected="false"><span class="ic">♡</span>마음별 말씀</button>
+    <button type="button" role="tab" data-tab="read" aria-selected="false"><span class="ic">📖</span>성경읽기</button>
+  </div>
+</nav>
+
+<script>
+/* ───────── 말씀 (개역한글) ───────── */
+// ref: [책, 장, 절, 끝절(없으면 null)]
+const MOODS = [
+  { id:"comfort", em:"🕊", name:"위로가 필요할 때", desc:"마음이 아프고 외로울 때", verses:[
+    { r:["마태복음",11,28], t:"수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라" },
+    { r:["시편",23,1], t:"여호와는 나의 목자시니 내가 부족함이 없으리로다" },
+    { r:["시편",34,18], t:"여호와는 마음이 상한 자에게 가까이 하시고 중심에 통회하는 자를 구원하시는도다" },
+    { r:["시편",147,3], t:"상심한 자를 고치시며 저희 상처를 싸매시는도다" },
+    { r:["이사야",41,10], t:"두려워 말라 내가 너와 함께 함이니라 놀라지 말라 나는 네 하나님이 됨이니라 내가 너를 굳세게 하리라 참으로 너를 도와 주리라 참으로 나의 의로운 오른손으로 너를 붙들리라" },
+  ]},
+  { id:"peace", em:"🌿", name:"평안이 필요할 때", desc:"마음을 고요히 하고 싶을 때", verses:[
+    { r:["요한복음",14,27], t:"평안을 너희에게 끼치노니 곧 나의 평안을 너희에게 주노라 내가 너희에게 주는 것은 세상이 주는 것과 같지 아니하니라 너희는 마음에 근심도 말고 두려워하지도 말라" },
+    { r:["빌립보서",4,6,7], t:"아무 것도 염려하지 말고 다만 모든 일에 기도와 간구로 너희 구할 것을 감사함으로 하나님께 아뢰라 그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라" },
+    { r:["이사야",26,3], t:"주께서 심지가 견고한 자를 평강에 평강으로 지키시리니 이는 그가 주를 의뢰함이니이다" },
+    { r:["시편",4,8], t:"내가 평안히 눕고 자기도 하리니 나를 안전히 거하게 하시는 이는 오직 여호와시니이다" },
+    { r:["요한복음",16,33], t:"이것을 너희에게 이름은 너희로 내 안에서 평안을 누리게 하려 함이라 세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라" },
+  ]},
+  { id:"worry", em:"🌧", name:"불안하고 걱정될 때", desc:"걱정이 꼬리를 물 때", verses:[
+    { r:["베드로전서",5,7], t:"너희 염려를 다 주께 맡겨 버리라 이는 저가 너희를 권고하심이니라" },
+    { r:["마태복음",6,34], t:"그러므로 내일 일을 위하여 염려하지 말라 내일 일은 내일 염려할 것이요 한 날 괴로움은 그 날에 족하니라" },
+    { r:["시편",56,3], t:"내가 두려워하는 날에는 주를 의지하리이다" },
+    { r:["시편",55,22], t:"네 짐을 여호와께 맡겨 버리라 너를 붙드시고 의인의 요동함을 영영히 허락지 아니하시리로다" },
+    { r:["디모데후서",1,7], t:"하나님이 우리에게 주신 것은 두려워하는 마음이 아니요 오직 능력과 사랑과 근신하는 마음이니" },
+  ]},
+  { id:"tired", em:"🌙", name:"지치고 힘들 때", desc:"기운이 하나도 없을 때", verses:[
+    { r:["이사야",40,31], t:"오직 여호와를 앙망하는 자는 새 힘을 얻으리니 독수리의 날개치며 올라감 같을 것이요 달음박질하여도 곤비치 아니하겠고 걸어가도 피곤치 아니하리로다" },
+    { r:["이사야",40,29], t:"피곤한 자에게는 능력을 주시며 무능한 자에게는 힘을 더하시나니" },
+    { r:["고린도후서",12,9], t:"나에게 이르시기를 내 은혜가 네게 족하도다 이는 내 능력이 약한 데서 온전하여짐이라 하신지라 그러므로 도리어 크게 기뻐함으로 나의 여러 약한 것들에 대하여 자랑하리니 이는 그리스도의 능력으로 내게 머물게 하려 함이라" },
+    { r:["갈라디아서",6,9], t:"우리가 선을 행하되 낙심하지 말지니 피곤하지 아니하면 때가 이르매 거두리라" },
+    { r:["시편",121,1,2], t:"내가 산을 향하여 눈을 들리라 나의 도움이 어디서 올꼬 나의 도움이 천지를 지으신 여호와에게서로다" },
+  ]},
+  { id:"courage", em:"🔥", name:"용기가 필요할 때", desc:"새로운 일 앞에서 떨릴 때", verses:[
+    { r:["여호수아",1,9], t:"내가 네게 명한 것이 아니냐 마음을 강하게 하고 담대히 하라 두려워 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라 하시니라" },
+    { r:["빌립보서",4,13], t:"내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라" },
+    { r:["시편",27,1], t:"여호와는 나의 빛이요 나의 구원이시니 내가 누구를 두려워하리요 여호와는 내 생명의 능력이시니 내가 누구를 무서워하리요" },
+    { r:["신명기",31,6], t:"너희는 마음을 강하게 하라 담대히 하라 그들을 두려워 말라 그들 앞에서 떨지 말라 이는 네 하나님 여호와 그가 너와 함께 가시며 결코 너를 떠나지 아니하시며 버리지 아니하실 것임이니라 하고" },
+    { r:["로마서",8,31], t:"그런즉 이 일에 대하여 우리가 무슨 말 하리요 만일 하나님이 우리를 위하시면 누가 우리를 대적하리요" },
+  ]},
+  { id:"hope", em:"🌅", name:"소망이 필요할 때", desc:"앞이 보이지 않을 때", verses:[
+    { r:["예레미야",29,11], t:"여호와의 말씀이니라 너희를 향한 나의 생각은 내가 아나니 재앙이 아니라 곧 평안이요 너희 장래에 소망을 주려 하는 생각이라" },
+    { r:["로마서",8,28], t:"우리가 알거니와 하나님을 사랑하는 자 곧 그 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라" },
+    { r:["로마서",15,13], t:"소망의 하나님이 모든 기쁨과 평강을 믿음 안에서 너희에게 충만케 하사 성령의 능력으로 소망이 넘치게 하시기를 원하노라" },
+    { r:["예레미야애가",3,22,23], t:"여호와의 자비와 긍휼이 무궁하시므로 우리가 진멸되지 아니함이니이다 이것이 아침마다 새로우니 주의 성실이 크도소이다" },
+    { r:["시편",42,11], t:"내 영혼아 네가 어찌하여 낙망하며 어찌하여 내 속에서 불안하여 하는고 너는 하나님을 바라라 나는 내 얼굴을 도우시는 내 하나님을 오히려 찬송하리로다" },
+  ]},
+  { id:"thanks", em:"🌻", name:"감사할 때", desc:"고마운 마음을 올려 드릴 때", verses:[
+    { r:["데살로니가전서",5,16,18], t:"항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라 이것이 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라" },
+    { r:["시편",136,1], t:"여호와께 감사하라 그는 선하시며 그 인자하심이 영원함이로다" },
+    { r:["시편",103,2], t:"내 영혼아 여호와를 송축하며 그 모든 은택을 잊지 말지어다" },
+    { r:["시편",118,24], t:"이 날은 여호와의 정하신 것이라 이 날에 우리가 즐거워하고 기뻐하리로다" },
+    { r:["골로새서",3,15], t:"그리스도의 평강이 너희 마음을 주장하게 하라 평강을 위하여 너희가 한 몸으로 부르심을 받았나니 너희는 또한 감사하는 자가 되라" },
+  ]},
+  { id:"forgive", em:"🤍", name:"용서가 필요할 때", desc:"용서받고 싶거나 용서하고 싶을 때", verses:[
+    { r:["요한일서",1,9], t:"만일 우리가 우리 죄를 자백하면 저는 미쁘시고 의로우사 우리 죄를 사하시며 모든 불의에서 우리를 깨끗케 하실 것이요" },
+    { r:["시편",103,12], t:"동이 서에서 먼 것같이 우리 죄과를 우리에게서 멀리 옮기셨으며" },
+    { r:["에베소서",4,32], t:"서로 인자하게 하며 불쌍히 여기며 서로 용서하기를 하나님이 그리스도 안에서 너희를 용서하심과 같이 하라" },
+    { r:["이사야",1,18], t:"여호와께서 말씀하시되 오라 우리가 서로 변론하자 너희 죄가 주홍 같을지라도 눈과 같이 희어질 것이요 진홍 같이 붉을지라도 양털 같이 희게 되리라" },
+    { r:["골로새서",3,13], t:"누가 뉘게 혐의가 있거든 서로 용납하여 피차 용서하되 주께서 너희를 용서하신 것과 같이 너희도 그리하고" },
+  ]},
+];
+const ALL = MOODS.flatMap(m => m.verses.map(v => ({ ...v, mood: m })));
+
+/* ───────── 성경 66권 장 수 ───────── */
+const BOOKS = [
+  ["창세기",50],["출애굽기",40],["레위기",27],["민수기",36],["신명기",34],["여호수아",24],["사사기",21],["룻기",4],
+  ["사무엘상",31],["사무엘하",24],["열왕기상",22],["열왕기하",25],["역대상",29],["역대하",36],["에스라",10],["느헤미야",13],
+  ["에스더",10],["욥기",42],["시편",150],["잠언",31],["전도서",12],["아가",8],["이사야",66],["예레미야",52],
+  ["예레미야애가",5],["에스겔",48],["다니엘",12],["호세아",14],["요엘",3],["아모스",9],["오바댜",1],["요나",4],
+  ["미가",7],["나훔",3],["하박국",3],["스바냐",3],["학개",2],["스가랴",14],["말라기",4],
+  ["마태복음",28],["마가복음",16],["누가복음",24],["요한복음",21],["사도행전",28],["로마서",16],["고린도전서",16],
+  ["고린도후서",13],["갈라디아서",6],["에베소서",6],["빌립보서",4],["골로새서",4],["데살로니가전서",5],["데살로니가후서",3],
+  ["디모데전서",6],["디모데후서",4],["디도서",3],["빌레몬서",1],["히브리서",13],["야고보서",5],["베드로전서",5],
+  ["베드로후서",3],["요한일서",5],["요한이서",1],["요한삼서",1],["유다서",1],["요한계시록",22],
+];
+const CHAPTERS = BOOKS.flatMap(([b, n]) => Array.from({ length: n }, (_, i) => [b, i + 1]));
+const TOTAL = CHAPTERS.length; // 1189
+const PLAN_DAYS = 365;
+
+/* ───────── 날짜 ───────── */
+const now = new Date();
+const YEAR = now.getFullYear();
+const dayOfYear = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 864e5) + 1;
+const TODAY = dayOfYear(now);
+const DOW = ["일","월","화","수","목","금","토"];
+const dateOfDay = n => new Date(YEAR, 0, n);
+const fmtDate = d => `${d.getMonth() + 1}월 ${d.getDate()}일(${DOW[d.getDay()]})`;
+document.getElementById("todayLabel").textContent = `${YEAR}년 ${fmtDate(now)}`;
+
+/* ───────── 표기 ───────── */
+const unit = b => (b === "시편" ? "편" : "장");
+const refText = ([b, c, v, v2]) => `${b} ${c}:${v}${v2 ? "-" + v2 : ""}`;
+const refSpeak = ([b, c, v, v2]) => `${b} ${c}${unit(b)} ${v}절${v2 ? "에서 " + v2 + "절" : ""}`;
+
+/* ───────── 읽어 주기 (브라우저 TTS) ───────── */
+const synth = window.speechSynthesis;
+let koVoice = null, playingBtn = null, queue = [], queueDone = null;
+function pickVoice() {
+  if (!synth) return;
+  const vs = synth.getVoices();
+  koVoice = vs.find(v => /ko(-|_)?KR/i.test(v.lang)) || vs.find(v => /^ko/i.test(v.lang)) || null;
+  document.getElementById("ttsNotice").hidden = !!koVoice || vs.length === 0;
+}
+if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
+else document.getElementById("ttsNotice").hidden = false;
+
+function resetBtn() {
+  if (playingBtn) { playingBtn.classList.remove("playing"); playingBtn.textContent = playingBtn.dataset.label; }
+  playingBtn = null;
+  document.querySelectorAll(".vitem.now").forEach(e => e.classList.remove("now"));
+}
+function stopAll() { queue = []; queueDone = null; if (synth) synth.cancel(); resetBtn(); }
+function speakOne(text, onEnd) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ko-KR"; if (koVoice) u.voice = koVoice; u.rate = 0.9;
+  u.onend = onEnd; u.onerror = onEnd;
+  synth.speak(u);
+}
+// items: [{text, el}] 차례로 읽기
+function play(btn, items) {
+  if (!synth) { document.getElementById("ttsNotice").hidden = false; return; }
+  const wasMe = playingBtn === btn;
+  stopAll();
+  if (wasMe) return; // 같은 버튼 다시 누르면 멈춤
+  playingBtn = btn; btn.dataset.label = btn.dataset.label || btn.textContent;
+  btn.classList.add("playing"); btn.textContent = "■ 멈추기";
+  queue = items.slice();
+  const next = () => {
+    document.querySelectorAll(".vitem.now").forEach(e => e.classList.remove("now"));
+    const it = queue.shift();
+    if (!it) { resetBtn(); return; }
+    if (it.el) { it.el.classList.add("now"); it.el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    speakOne(it.text, next);
+  };
+  next();
+}
+const speechOf = v => `${refSpeak(v.r)}. ${v.t}`;
+
+/* ───────── 1. 오늘의 한 구절 ───────── */
+const epochDay = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
+const todayIdx = (epochDay * 7) % ALL.length; // 날마다 다른 상황의 구절이 돌아가며 나와요
+let shownIdx = todayIdx;
+function showVerse(i) {
+  stopAll();
+  shownIdx = i;
+  const v = ALL[i];
+  document.getElementById("todayVerse").textContent = v.t;
+  document.getElementById("todayRef").textContent = refText(v.r);
+  document.getElementById("todayMood").textContent = i === todayIdx ? `오늘의 한 구절 · ${v.mood.name}` : v.mood.name;
+  document.getElementById("todayBack").hidden = i === todayIdx;
+}
+document.getElementById("todayPlay").onclick = e => play(e.currentTarget, [{ text: speechOf(ALL[shownIdx]) }]);
+document.getElementById("todayOther").onclick = () => {
+  let i; do { i = Math.floor(Math.random() * ALL.length); } while (i === shownIdx);
+  showVerse(i);
+};
+document.getElementById("todayBack").onclick = () => showVerse(todayIdx);
+showVerse(todayIdx);
+
+/* ───────── 2. 마음별 말씀 ───────── */
+const moodBox = document.getElementById("moodButtons");
+const panel = document.getElementById("moodPanel");
+MOODS.forEach(m => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "mood"; b.setAttribute("aria-pressed", "false"); b.dataset.id = m.id;
+  b.innerHTML = `<span class="em" aria-hidden="true">${m.em}</span><b></b><small></small>`;
+  b.querySelector("b").textContent = m.name; b.querySelector("small").textContent = m.desc;
+  b.onclick = () => openMood(m.id);
+  moodBox.appendChild(b);
+});
+function openMood(id) {
+  stopAll();
+  const m = MOODS.find(x => x.id === id);
+  moodBox.querySelectorAll(".mood").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id ? "true" : "false"));
+  panel.innerHTML = "";
+  const head = document.createElement("div"); head.className = "mood-head";
+  const h = document.createElement("h2"); h.textContent = `${m.em} ${m.name}`;
+  const all = document.createElement("button"); all.type = "button"; all.className = "btn main"; all.textContent = "▶ 이어서 모두 듣기";
+  head.append(h, all); panel.appendChild(head);
+  const items = [];
+  m.verses.forEach(v => {
+    const box = document.createElement("article"); box.className = "vitem";
+    const p = document.createElement("p"); p.className = "verse"; p.textContent = v.t;
+    const bottom = document.createElement("div"); bottom.className = "bottom";
+    const r = document.createElement("p"); r.className = "ref"; r.textContent = refText(v.r);
+    const pb = document.createElement("button"); pb.type = "button"; pb.className = "btn ghost"; pb.textContent = "▶ 듣기";
+    pb.onclick = () => play(pb, [{ text: speechOf(v), el: box }]);
+    bottom.append(r, pb); box.append(p, bottom); panel.appendChild(box);
+    items.push({ text: speechOf(v), el: box });
+  });
+  all.onclick = () => play(all, items);
+  head.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+/* ───────── 3. 성경읽기 (1년 1독) ───────── */
+const KEY = `bible-read-${YEAR}`;
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) {} };
+// 처음 연 날부터 '밀린 날'을 세요 (그 전 날짜는 밀린 날로 치지 않음)
+const START_KEY = `bible-start-${YEAR}`;
+let START = TODAY;
+try {
+  const s = parseInt(localStorage.getItem(START_KEY), 10);
+  if (s >= 1 && s <= TODAY) START = s; else localStorage.setItem(START_KEY, String(TODAY));
+} catch (e) {}
+
+function chaptersOfDay(n) {
+  if (n > PLAN_DAYS) return [];
+  const a = Math.floor((n - 1) * TOTAL / PLAN_DAYS), b = Math.floor(n * TOTAL / PLAN_DAYS);
+  return CHAPTERS.slice(a, b);
+}
+function rangeText(chs) {
+  if (!chs.length) return "";
+  const groups = [];
+  chs.forEach(([b, c]) => {
+    const g = groups[groups.length - 1];
+    if (g && g.b === b) g.to = c; else groups.push({ b, from: c, to: c });
+  });
+  return groups.map(g => `${g.b} ${g.from}${g.to !== g.from ? "–" + g.to : ""}${unit(g.b)}`).join(", ");
+}
+function streak() {
+  let s = 0, d = done.has(TODAY) ? TODAY : TODAY - 1;
+  while (d >= 1 && done.has(d)) { s++; d--; }
+  return s;
+}
+let missedShown = 10;
+function renderRead() {
+  const isExtra = TODAY > PLAN_DAYS;
+  const chs = chaptersOfDay(TODAY);
+  document.getElementById("dayNo").textContent = isExtra ? "보충하는 날" : `${TODAY}일째`;
+  document.getElementById("readRange").textContent = isExtra ? "오늘은 보충하는 날이에요" : rangeText(chs);
+  document.getElementById("readCount").textContent = isExtra ? "밀린 읽기를 채우거나 좋아하는 말씀을 다시 읽어요." : `오늘 ${chs.length}장 · 성경 전체 ${TOTAL}장 중`;
+  const ck = document.getElementById("readCheck");
+  ck.hidden = isExtra;
+  const isDone = done.has(TODAY);
+  ck.classList.toggle("done", isDone);
+  ck.textContent = isDone ? "✓ 오늘 읽기 완료! (다시 누르면 취소)" : "✓ 다 읽었어요";
+
+  const planToday = Math.min(TODAY, PLAN_DAYS);
+  let doneCount = 0, readChapters = 0;
+  for (let d = 1; d <= PLAN_DAYS; d++) if (done.has(d)) { doneCount++; readChapters += chaptersOfDay(d).length; }
+  const pct = Math.round(readChapters / TOTAL * 1000) / 10;
+  document.getElementById("progBar").style.width = pct + "%";
+  document.getElementById("progText").textContent = `${readChapters}장 읽음 · 전체의 ${pct}%`;
+  // 시작한 날 ~ 어제 중 못 읽은 날 (오늘은 아직 밀린 날이 아니에요)
+  const missedReal = [];
+  for (let d = Math.min(TODAY - 1, PLAN_DAYS); d >= START; d--) if (!done.has(d)) missedReal.push(d);
+  document.getElementById("stDone").textContent = doneCount;
+  document.getElementById("stMissed").textContent = missedReal.length;
+  document.getElementById("stStreak").textContent = streak();
+
+  const list = document.getElementById("missedList"); list.innerHTML = "";
+  const card = document.getElementById("missedCard");
+  document.getElementById("missedNote").textContent = missedReal.length
+    ? `시작한 날(${fmtDate(dateOfDay(START))})부터 어제까지 못 읽은 날이에요. 읽고 나서 눌러 체크해요.`
+    : `밀린 읽기가 없어요. (${fmtDate(dateOfDay(START))}부터 시작)`;
+  missedReal.slice(0, missedShown).forEach(d => {
+    const li = document.createElement("li");
+    const t = document.createElement("div");
+    t.innerHTML = `<span class="d"></span><b></b>`;
+    t.querySelector(".d").textContent = `${d}일째 · ${fmtDate(dateOfDay(d))}`;
+    t.querySelector("b").textContent = rangeText(chaptersOfDay(d));
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost"; b.textContent = "✓ 읽음";
+    b.onclick = () => { done.add(d); save(); renderAll(); };
+    li.append(t, b); list.appendChild(li);
+  });
+  document.getElementById("missedMore").hidden = missedReal.length <= missedShown;
+  card.hidden = false;
+
+  // 오늘 탭의 작은 카드
+  document.getElementById("miniRead").textContent = isExtra ? "보충하는 날" : rangeText(chs);
+  document.getElementById("miniReadState").textContent = isExtra ? "" : (isDone ? "✓ 오늘 읽기 완료" : `아직 안 읽었어요 · 밀린 날 ${missedReal.length}일`);
+}
+document.getElementById("readCheck").onclick = () => {
+  if (done.has(TODAY)) done.delete(TODAY); else done.add(TODAY);
+  save(); renderAll();
+};
+document.getElementById("missedMore").onclick = () => { missedShown += 20; renderRead(); };
+function renderAll() { renderRead(); }
+renderAll();
+
+/* ───────── 탭 ───────── */
+function goTab(name) {
+  stopAll();
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"));
+  ["today", "mood", "read"].forEach(t => document.getElementById("tab-" + t).hidden = t !== name);
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => goTab(b.dataset.tab));
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTab(b.dataset.go));
+
+/* 점검: 66권 장 수 합계 */
+if (TOTAL !== 1189) console.warn("장 수 합계가 1189가 아니에요:", TOTAL);
+</script>
+</body>
+</html>
